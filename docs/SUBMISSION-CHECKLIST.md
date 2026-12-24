@@ -1,7 +1,7 @@
 # 课程设计提交材料对照清单（GitHub 仓库）
 
 > 依据：《Java EE 及高级开发课程设计-设计方案》表 3（仓库目录与必备文件）、第四节分支与提交规范/里程碑标签；《考核大纲》表 2、第六节答辩资格；《考核内容及评分要点》表 3、表 13。
-> 整理日期：2026-12-24　仓库：`longbaiyuan/shijiandazuoye`（本地 `D:\javaee\qimo`）
+> 整理日期：2026-12-24　仓库：`longbaiyuan/javaee-cd-2026-24110741002-longboyuan`（本地 `D:\javaee\qimo`）
 
 ## 1. 必备目录与文件（设计方案 表 3）
 
@@ -62,7 +62,7 @@
 3. **答辩 PPT 成品**：按 `docs/答辩/答辩PPT提纲.md` 制作 `.pptx` 并提交。
 4. **部署复测与截图**：按 `DEPLOY.md` 启动 MySQL 8 + Tomcat 9 → `bash scripts/verify.sh http://127.0.0.1:8080/qimo` → 补最新输出/截图到 `docs/测试/测试报告.md` 附录。
 5. **BUG-10（可选，建议修）**：`pom.xml` 增加 `com.h2database:h2`（test scope）后复跑 `mvnw test`，或在测试报告说明以部署脚本验证为准。
-6. **仓库命名（可选）**：设计方案要求仓库命名格式 `javaee-cd-2025-学号-姓名`（如 `javaee-cd-2025-24110741002-龙柏源`）；当前仓库名为 `shijiandazuoye`。是否在 GitHub 设置中重命名由本人决定（改名后旧链接会重定向，本地 remote 需更新）。
+6. **仓库命名（已完成）**：仓库已使用课程规范命名 `javaee-cd-2026-24110741002-longboyuan`（原 `shijiandazuoye` 链接会自动重定向）；本地 `origin` 已同步更新为规范地址。
 7. **README 配对部署证据**：`PAIR-DEPLOY.md` 中搭档签名/截图/issue 链接仍标「待补」，建议答辩前补齐或说明。
 8. **历史里程碑与分支/PR**：`v0.1/v0.2/v0.5` 标签、功能分支与 PR 属历史缺口，**不应事后伪造**；已在缺陷记录 BUG-12 与本清单如实标注，答辩被问及按此说明。
 
