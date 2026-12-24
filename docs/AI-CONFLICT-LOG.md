@@ -8,7 +8,7 @@
 | 2 | 源码 `import jakarta.ws.rs.*` / `jakarta.servlet.annotation.WebListener` | 包名全称属于 Jakarta EE 9+，Tomcat 9 的 `javax.servlet` 类加载不到 | 拒绝。17 个 Java 文件统一改回 `javax.ws.rs.*` / `javax.servlet.*`；新增 Servlet 3.1 `web.xml` 显式注册 Jersey 2.x | Tomcat 9 启动无 `ClassNotFoundException`，`/api/*` 可访问 |
 | 3 | 运行配置建议用 IDE 里现成的 **Tomcat 11.0.22**，或"直接升级到 Tomcat 10" | Tomcat 10+ 只支持 `jakarta.servlet`，`javax.*` 应用会全部 404 | 拒绝。重新下载 **Apache Tomcat 9.0.98**，运行配置切到 9.x；Dockerfile 固定 `FROM tomcat:9-jdk8` | `catalina.bat version` 输出 9.0.98；WAR 部署后健康检查通过 |
 | 4 | "换成 Spring Boot 3 内嵌容器就不用管版本了" | Spring Boot 3 强制 Jakarta EE 9+，且脱离课程 JavaEE8 分层要求 | 拒绝。保留 Servlet + JAX-RS + Service + JDBC 四层结构，不使用 Spring Boot | 分层目录与 `web.xml` 保持不变 |
-| 5 | 用 H2 文件库 `jdbc:h2:file:~/.qimo-tax/taxdb` 免安装数据库 | 课程要求 MySQL 8；且 H2 的 `CREATE INDEX IF NOT EXISTS` 语法在 MySQL 8 会报错 | 拒绝。改用 `mysql-connector-j:8.0.33` + `sql/init.sql`，索引写进 `CREATE TABLE` | MySQL 8 导入脚本成功，8 张表创建，应用自动写入演示数据 |
+| 5 | 用 H2 文件库 `jdbc:h2:file:~/.qimo-tax/taxdb` 免安装数据库 | 课程要求 MySQL 8；且 H2 的 `CREATE INDEX IF NOT EXISTS` 语法在 MySQL 8 会报错 | 拒绝。改用 `mysql-connector-j:8.0.33` + `db/init.sql`，索引写进 `CREATE TABLE` | MySQL 8 导入脚本成功，8 张表创建，应用自动写入演示数据 |
 | 6 | 数据库连接串、账号口令直接写在 `Database.java` 里 | 安全性审查：口令硬编码，云服务器 / Docker 无法替换 | 拒绝。改为 `系统属性 > 环境变量 > db.properties > 默认值` 四级外置，模板 `db.properties.example`，`.env.example` | 通过 `TAX_DB_URL/USER/PASSWORD` 注入生效，`db.properties` 被 `.gitignore` 排除 |
 
 ## 实验五：AI 生成代码的三层审查记录（节选）

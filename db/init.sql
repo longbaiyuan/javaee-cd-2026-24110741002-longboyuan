@@ -1,7 +1,7 @@
 -- ============================================================
 -- 税务业务基础管理系统 / MySQL 8 初始化脚本
 -- JavaEE8 + javax.* + Tomcat 9 基线；与 Database.createSchema() 完全一致
--- 导入：mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < sql/init.sql
+-- 导入：mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < db/init.sql
 -- 说明：演示数据由应用首次启动时 SeedData.seed() 自动写入，无需手工 INSERT
 -- ============================================================
 CREATE DATABASE IF NOT EXISTS taxdb

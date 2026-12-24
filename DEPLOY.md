@@ -50,20 +50,20 @@ grep -n "javax.servlet\|jersey.version\|mysql-connector" pom.xml
 
 ```bash
 # 若使用 3307 的独立实例（推荐，不影响系统 3306 服务）
-mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < sql/init.sql
+mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < db/init.sql
 mysql -h 127.0.0.1 -P 3307 -u root -e "SHOW TABLES FROM taxdb;"
 ```
 
 > Windows 下 `mysql < 脚本.sql` 必须带 `--default-character-set=utf8mb4`，否则 UTF-8 中文会报 `ERROR 1366 Incorrect string value`。
 
-`sql/init.sql` 只负责 `CREATE DATABASE taxdb` 与 8 张表；**演示数据（4 个账号、5 个纳税人、4 个税种、申报/审核/缴款/发票样例）由应用首次启动时 `SeedData.seed()` 自动写入**，不需要手动 INSERT。建表语句与 `Database.createSchema()` 完全一致且都带 `IF NOT EXISTS`，先跑脚本或让应用自建表都可以，不会冲突。
+`db/init.sql` 只负责 `CREATE DATABASE taxdb` 与 8 张表；**演示数据（4 个账号、5 个纳税人、4 个税种、申报/审核/缴款/发票样例）由应用首次启动时 `SeedData.seed()` 自动写入**，不需要手动 INSERT。建表语句与 `Database.createSchema()` 完全一致且都带 `IF NOT EXISTS`，先跑脚本或让应用自建表都可以，不会冲突。
 
 ### 3.2 方式 B：没有 MySQL，用 Docker 起一个
 
 ```bash
 docker run -d --name tax-mysql -p 3307:3306 \
   -e MYSQL_ROOT_PASSWORD=taxdemo -e MYSQL_DATABASE=taxdb \
-  -v "$PWD/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro" \
+  -v "$PWD/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro" \
   mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
@@ -201,7 +201,7 @@ bash scripts/verify.sh http://127.0.0.1:8080/qimo
 | 镜像定义 | `Dockerfile` |
 | 一键编排 | `docker-compose.yml` |
 | 环境变量模板 | `.env.example` |
-| 数据库初始化 | `sql/init.sql` |
+| 数据库初始化 | `db/init.sql` |
 | 配置模板 | `src/main/resources/db.properties.example` |
 | 健康检查页 | `src/main/webapp/health.jsp` |
 | 部署后验证脚本 | `scripts/verify.sh` |

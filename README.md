@@ -2,6 +2,16 @@
 
 一句话功能描述：管理员、审核员与纳税人登录后，围绕「纳税人档案 → 纳税申报 → 审核 → 缴款 / 发票 / 统计查询」完成一条有业务规则约束的税务基础业务闭环。
 
+## 课程设计信息
+
+| 项目 | 内容 |
+|------|------|
+| 题目名称 | 税务业务基础管理系统（纳税人 / 申报 / 审核 / 缴款 / 发票 / 查询） |
+| 抽题编号 | 待填写（以本人抽题确认单为准） |
+| 学号 / 姓名 | 24110741002 / 龙柏源 |
+| 课程 | Java EE 及高级开发课程设计 |
+| 仓库用途 | 课程设计唯一成果载体（需求、设计、源码、测试、部署与 AI 使用记录） |
+
 ## 技术栈（课程固定基线）
 
 | 层次 | 选型 |
@@ -23,7 +33,7 @@
 核心用例：
 1. 登录 / 注销（Token 会话，停用账号禁止登录）。
 2. 纳税人档案列表、条件查询、新增 / 编辑（纳税人识别号唯一、注销状态校验）。
-3. 新增纳税申报（计税金额 ≥ 0、所属期起止合法、注销纳税人 / 停用税种禁止申报，税额 = 计税金额 × 税率）。
+3. 新增纳税申报（计税金额 ≥ 0、所属期起止合法、注销纳税人 / 停用税种禁止申报，税额 = 计税金额 × 税率 ÷ 100，保留 2 位小数）。
 4. 提交申报 → 审核通过 / 驳回，全流程写 `audit_record` 留痕（**已提交 / 已审核的申报不允许再修改或删除**）。
 5. 缴款登记、发票开具、统计看板与多条件查询（按角色做数据隔离，纳税人只能看自己的数据）。
 6. 逾期与滞纳金：已通过且未缴清的申报，超过申报期限（所属期止 + 15 天）后按「未缴税额 × 0.05% × 逾期天数」自动计算滞纳金，缴款时与税款一并登记到 `payment.late_fee`。
@@ -37,7 +47,8 @@
 |------|------|------|
 | `admin` | `admin123` | 系统管理员 |
 | `auditor` | `audit123` | 审核员 |
-| `taxpayer` | `demo123` | 纳税人（只能查看本人数据） |
+| `taxpayer` | `demo123` | 纳税人（张伟·华信科技，只能查看本人数据） |
+| `taxpayer2` | `demo123` | 纳税人（刘洋·恒达贸易，只能查看本人数据） |
 
 ## 分层结构
 
@@ -53,15 +64,31 @@ src/main/webapp/
 ├── assets/js/                   API 封装与各页面逻辑
 ├── health.jsp                   健康检查（含数据库连通性）
 └── WEB-INF/web.xml              Servlet 3.1 描述符，显式注册 Jersey 2.x
-sql/init.sql                     MySQL 8 建库建表脚本
+db/                              数据库初始化目录
+├── init.sql                     MySQL 8 建库建表脚本（taxdb，8 张表）
+└── README.md                    建库与初始化数据说明
+docs/
+├── 需求/需求规格说明书.md        用例、功能需求、业务规则、非功能需求、验收标准
+├── 设计/架构设计说明书.md        分层架构、ADR 技术选型、部署架构、安全设计
+├── 设计/数据库设计说明书.md      E-R 图、8 张表字段与索引设计
+├── 设计/接口清单.md              REST 接口、参数、权限与错误码
+├── 测试/测试用例集.md            测试用例与自动化对应关系
+├── 测试/测试报告.md              构建/单元测试/部署验证执行记录
+├── 测试/缺陷登记与回归记录.md    缺陷闭环与回归清单
+├── AI-CONFLICT-LOG.md           AI 建议与 JavaEE8 基线冲突记录
+├── PAIR-DEPLOY.md               配对部署记录
+├── BASELINE-CHECK.md            最终基线自检清单
+└── SUBMISSION-CHECKLIST.md      课程设计提交材料对照清单
+AI_LOG.md                        AI 协作记录（时间/工具/目的/提示要点/采纳与修改）
 scripts/verify.sh                部署后一键验证脚本
+scripts/preflight.sh             部署前环境与故障分支自检脚本
 ```
 
 ## 本地开发启动方式
 
 ```bash
 # 1. 准备 MySQL 8，并执行建库脚本（详见 DEPLOY.md）
-mysql -h 127.0.0.1 -P 3307 -u root < sql/init.sql
+mysql -h 127.0.0.1 -P 3307 -u root < db/init.sql
 
 # 2. 配置连接（三选一：环境变量 / db.properties / JVM 参数）
 cp src/main/resources/db.properties.example src/main/resources/db.properties
@@ -85,7 +112,7 @@ bash scripts/verify.sh http://127.0.0.1:8080/qimo
 
 完整可复现步骤（含 Docker Compose 一键启动、命令级记录、故障分支）见 **[DEPLOY.md](DEPLOY.md)**。
 
-部署工件清单：`Dockerfile`、`docker-compose.yml`、`.env.example`、`DEPLOY.md`、`sql/init.sql`、`src/main/resources/db.properties.example`、`src/main/webapp/health.jsp`、`scripts/verify.sh`。
+部署工件清单：`Dockerfile`、`docker-compose.yml`、`.env.example`、`DEPLOY.md`、`db/init.sql`、`src/main/resources/db.properties.example`、`src/main/webapp/health.jsp`、`scripts/verify.sh`。
 
 ## 配对部署验证
 
@@ -108,3 +135,40 @@ bash scripts/verify.sh http://127.0.0.1:8080/qimo
 | 实验六 | 独立部署搭档项目 | `docs/PAIR-DEPLOY.md`（部署记录与文档评分） |
 | 实验七 | 双向部署确认、部署加固 | 配置外置、`health.jsp`、`scripts/verify.sh`、`docker-compose.yml` |
 | 实验八 | 最终提交与课程总结 | 本 README、部署工件清单、commit 历史 |
+| 课程设计提交材料 | 按《设计方案》表 3 组织仓库目录 | `docs/需求`、`docs/设计`、`docs/测试`、`db/`、`src/`、`AI_LOG.md`、`.gitignore` |
+
+## 课程设计文档索引
+
+| 文档 | 路径 |
+|------|------|
+| 提交材料对照清单（缺什么、在哪、待办） | [docs/SUBMISSION-CHECKLIST.md](docs/SUBMISSION-CHECKLIST.md) |
+| 需求规格说明书（v0.2） | [docs/需求/需求规格说明书.md](docs/需求/需求规格说明书.md) |
+| 架构设计说明书（含 ADR） | [docs/设计/架构设计说明书.md](docs/设计/架构设计说明书.md) |
+| 数据库设计说明书 | [docs/设计/数据库设计说明书.md](docs/设计/数据库设计说明书.md) |
+| 接口清单 | [docs/设计/接口清单.md](docs/设计/接口清单.md) |
+| 测试用例集 | [docs/测试/测试用例集.md](docs/测试/测试用例集.md) |
+| 测试报告 | [docs/测试/测试报告.md](docs/测试/测试报告.md) |
+| 缺陷登记与回归记录 | [docs/测试/缺陷登记与回归记录.md](docs/测试/缺陷登记与回归记录.md) |
+| AI 协作记录 | [AI_LOG.md](AI_LOG.md) |
+| 部署手册 | [DEPLOY.md](DEPLOY.md) |
+| 数据库初始化说明 | [db/README.md](db/README.md) |
+
+## AI 工具使用声明
+
+本项目在开发与文档整理中使用了 AI 编程助手，所有 AI 产出均经本人核对、修改并能够解释：
+
+| 阶段 | 工具 / 模型 | 使用范围（级别） | 记录位置 |
+|------|-------------|------------------|----------|
+| 开发与部署（2026-11-28） | IntelliJ IDEA 2026.1 + CodeGPT（ProxyAI）插件，接入硅基流动 SiliconFlow；主对话/补全模型 `zai-org/GLM-5.3-Flash`，提交信息辅助 `claude-haiku-4-5` | L1 代码补全、报错解释、健康检查页；L2 依赖选型比对、建表脚本草案、业务规则草案、安全审查 | `AI_LOG.md`、`docs/AI-CONFLICT-LOG.md` |
+| 提交材料整理（2026-12-24） | 豆包办公 AI 助手 | 读取课程考核文档，整理仓库目录与需求/设计/测试文档初稿 | `AI_LOG.md` AI-11 |
+
+- 未采纳的 AI 建议及原因（Jakarta EE、Tomcat 11、Spring Boot 3、H2 等）见 `docs/AI-CONFLICT-LOG.md`。
+- 未使用 AI 整包生成项目、未伪造运行结果、未照读 AI 答辩问答脚本。
+
+## 版本与里程碑（标签）
+
+| 标签 | 含义 | 对应提交 |
+|------|------|----------|
+| v1.0 | 答辩版本：必备文件齐全（需求/设计/测试文档、`db/`、源码、`AI_LOG.md`、README） | 当前 `master` 提交（见 GitHub Releases / Tags） |
+
+> 说明：`v0.1`（需求冻结）、`v0.2`（架构评审）、`v0.5`（中期版本）为课程里程碑标签；前期开发阶段未及时打标签，历史提交无法事后补造，已在 `docs/SUBMISSION-CHECKLIST.md` 如实标注。
