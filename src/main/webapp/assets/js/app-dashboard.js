@@ -64,6 +64,20 @@
         }).join('') + '</div>';
     }
 
+    function todoList(items) {
+        if (!items || !items.length) {
+            return '<div class="card-pad" style="padding-top:0">' + App.empty('暂无待办事项', '当前没有需要处理的业务提醒') + '</div>';
+        }
+        return '<div class="todo-list">' + items.map(function (item) {
+            var icon = item.level === 'danger' ? 'clock' : (item.level === 'warning' ? 'info' : 'inbox');
+            return '<button type="button" class="todo-item ' + App.esc(item.level || 'info') + '" data-todo-go="' + App.esc(item.route) + '">' +
+                '<span class="todo-mark">' + App.icon(icon, 16) + '</span>' +
+                '<span class="todo-body"><span class="todo-title">' + App.esc(item.title) + '<em>' + App.num(item.count, 0) + '</em></span>' +
+                '<span class="todo-desc">' + App.esc(item.detail) + '</span></span>' +
+                '<span class="todo-arrow">' + App.icon('arrow', 15) + '</span></button>';
+        }).join('') + '</div>';
+    }
+
     function rankList(items) {
         if (!items || !items.length) {
             return App.empty('暂无缴款数据', '缴款完成后将展示纳税人排名');
@@ -78,7 +92,14 @@
         title: '工作台',
         crumb: '业务办理 / 工作台',
         render: function (view, user) {
-            return API.get('/dashboard').then(function (data) {
+            return Promise.all([
+                API.get('/dashboard'),
+                API.get('/todos').catch(function () {
+                    return { total: 0, items: [] };
+                })
+            ]).then(function (results) {
+                var data = results[0];
+                var todos = results[1] || { total: 0, items: [] };
                 var isTaxpayer = user.role === 'TAXPAYER';
                 var greeting = isTaxpayer ? '您好，' + (user.displayName || user.username) : '欢迎回来，' + (user.displayName || user.username);
                 var scope = isTaxpayer ? (user.taxpayerName || '当前纳税人') : '全局征管数据';
@@ -91,30 +112,40 @@
                     '<p>今天是 ' + App.esc(App.today()) + '，以下是' + App.esc(scope) + '的最新业务概览。</p>' +
                     '<div class="greeting-tags"><span class="g-tag">' + App.esc(App.roleLabel(user.role)) + '</span>' +
                     (user.taxpayerName ? '<span class="g-tag">' + App.esc(user.taxpayerName) + '</span>' : '') +
-                    '<span class="g-tag">待审核 ' + Number(data.pendingCount || 0) + ' 笔</span></div>' +
+                    '<span class="g-tag">待审核 ' + Number(data.pendingCount || 0) + ' 笔</span>' +
+                    '<span class="g-tag">逾期未缴 ' + Number(data.overdueCount || 0) + ' 笔</span></div>' +
                     '<div class="page-actions" style="margin-top:16px;position:relative;z-index:2">' + actions + '</div></div>' +
-                    '<div class="stat-grid">' +
+                    '<div class="stat-grid four">' +
                     statCard('taxpayers', 'blue', isTaxpayer ? '纳税人档案' : '正常纳税人', App.num(data.taxpayerCount, 0), isTaxpayer ? '当前绑定主体' : '状态为正常的纳税人') +
                     statCard('declarations', 'navy', '申报总数', App.num(data.declarationCount, 0), '累计纳税申报记录') +
                     statCard('clock', 'orange', '待审核', App.num(data.pendingCount, 0), '等待审核处理') +
                     statCard('check', 'green', '已通过', App.num(data.approvedCount, 0), '尚未缴款的通过记录') +
                     statCard('payment', 'purple', '累计缴款', App.money(data.paidTotal), '已入库税款合计') +
                     statCard('card', 'red', '待缴税额', App.money(data.unpaidAmount), '已通过未缴款金额') +
+                    statCard('clock', 'red', '逾期未缴', App.num(data.overdueCount, 0), '已超过申报期限') +
+                    statCard('tax', 'orange', '应加收滞纳金', App.money(data.overdueLateFee), '欠税 ' + App.money(data.overdueAmount)) +
                     '</div>' +
                     '<div class="dash-grid"><div class="card"><div class="card-head"><h4>近六个月税款趋势</h4><span class="card-sub">单位：元</span></div>' + monthlyChart(data.monthlyTax) + '</div>' +
                     '<div class="card"><div class="card-head"><h4>税种税额分布</h4><span class="card-sub">已通过 / 已缴款</span></div><div style="padding:0 20px 20px">' + distribution(data.taxTypeDistribution) + '</div></div></div>' +
                     '<div class="dash-grid equal"><div class="card"><div class="card-head"><h4>最近申报</h4><button class="btn link" data-go="declarations">查看全部</button></div>' + recentTable(data.recentDeclarations) + '</div>' +
                     '<div class="card"><div class="card-head"><h4>' + (isTaxpayer ? '我的待审核申报' : '待审核申报') + '</h4><button class="btn link" data-go="' + (isTaxpayer ? 'declarations' : 'audits') + '">进入处理</button></div><div style="padding:4px 18px 12px">' + pendingList(data.pendingDeclarations) + '</div></div></div>' +
-                    '<div class="dash-grid equal"><div class="card"><div class="card-head"><h4>纳税人缴款排行</h4><span class="card-sub">按累计缴款金额</span></div><div style="padding:4px 18px 12px">' + rankList(data.topTaxpayers) + '</div></div>' +
+                    '<div class="dash-grid equal"><div class="card"><div class="card-head"><h4>' + (isTaxpayer ? '我的待办' : '征管待办') + '</h4><span class="card-sub">共 ' + App.num(todos.total, 0) + ' 项待处理</span></div>' + todoList(todos.items) + '</div>' +
                     '<div class="card"><div class="card-head"><h4>办税提醒</h4><span class="card-sub">业务提示</span></div><div class="card-pad" style="padding-top:0">' +
                     '<div class="status-chips"><span class="status-chip">发票数量 <strong>' + App.num(data.invoiceCount, 0) + '</strong></span><span class="status-chip">开票金额 <strong>' + App.money(data.invoiceAmount) + '</strong></span></div>' +
+                    '<div class="info-banner" style="margin-bottom:10px">' + App.icon('clock', 17) + '<span>当前有 <strong>' + App.num(data.overdueCount, 0) + '</strong> 笔逾期未缴申报，欠税 <strong>' + App.money(data.overdueAmount) + '</strong>，按日万分之五加收滞纳金，合计约 <strong>' + App.money(data.overdueLateFee) + '</strong>。</span></div>' +
                     '<div class="info-banner" style="margin-bottom:10px">' + App.icon('info', 17) + '<span>待审核申报请及时处理，审核通过后纳税人即可在线缴款。</span></div>' +
                     '<div class="info-banner" style="margin-bottom:0">' + App.icon('info', 17) + '<span>申报数据提交后仍可在审核前查看详情，审核通过后不可修改。</span></div>' +
-                    '</div></div></div>';
+                    '</div></div></div>' +
+                    '<div class="card"><div class="card-head"><h4>纳税人缴款排行</h4><span class="card-sub">按累计缴款金额</span></div><div style="padding:4px 18px 12px">' + rankList(data.topTaxpayers) + '</div></div>';
 
                 view.querySelectorAll('[data-go]').forEach(function (button) {
                     button.addEventListener('click', function () {
                         App.go(button.getAttribute('data-go'));
+                    });
+                });
+                view.querySelectorAll('[data-todo-go]').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        App.go(button.getAttribute('data-todo-go'));
                     });
                 });
                 view.querySelectorAll('[data-declaration]').forEach(function (row) {

@@ -32,7 +32,8 @@
         info: '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>',
         inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>',
         clock: '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>',
-        arrow: '<line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>'
+        arrow: '<line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>',
+        bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>'
     };
 
     var DECLARATION_CLASS = {
@@ -94,7 +95,8 @@
             group: '综合应用',
             items: [
                 { key: 'query', title: '综合查询', icon: 'query' },
-                { key: 'logs', title: '操作日志', icon: 'logs', roles: ['ADMIN'] }
+                { key: 'logs', title: '操作日志', icon: 'logs', roles: ['ADMIN'] },
+                { key: 'account', title: '账号安全', icon: 'key' }
             ]
         }
     ];
@@ -412,6 +414,49 @@
         location.hash = '#/' + key;
     };
 
+    App.refreshTodos = function () {
+        if (!API.token()) {
+            return;
+        }
+        API.get('/todos').then(function (data) {
+            var total = Number((data && data.total) || 0);
+            var badge = document.getElementById('todo-badge');
+            var list = document.getElementById('todo-list');
+            var totalText = document.getElementById('todo-total');
+            if (badge) {
+                badge.textContent = total > 99 ? '99+' : String(total);
+                badge.classList.toggle('hidden', total <= 0);
+            }
+            if (totalText) {
+                totalText.textContent = '共 ' + total + ' 项';
+            }
+            if (!list) {
+                return;
+            }
+            var items = (data && data.items) || [];
+            if (!items.length) {
+                list.innerHTML = '<div class="notify-empty">' + App.icon('check', 17) + '<span>暂无待办事项</span></div>';
+                return;
+            }
+            list.innerHTML = items.map(function (item) {
+                return '<button type="button" class="notify-item level-' + App.esc(item.level || 'info') + '" data-todo-route="' + App.esc(item.route) + '">' +
+                    '<span class="notify-dot"></span><span class="notify-body"><span class="notify-title">' + App.esc(item.title) +
+                    '<em>' + App.num(item.count, 0) + '</em></span><span class="notify-desc">' + App.esc(item.detail) + '</span></span></button>';
+            }).join('');
+            list.querySelectorAll('[data-todo-route]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var panel = document.getElementById('todo-panel');
+                    if (panel) {
+                        panel.classList.add('hidden');
+                    }
+                    App.go(button.getAttribute('data-todo-route'));
+                });
+            });
+        }).catch(function () {
+            return null;
+        });
+    };
+
     App.renderShell = function () {
         var user = App.state.user;
         var navHtml = NAV.map(function (group) {
@@ -437,6 +482,14 @@
             '<div class="topbar-left"><span class="crumb" id="page-crumb">业务办理 / 工作台</span><h2 id="page-title">工作台</h2></div>' +
             '<div class="topbar-right">' +
             '<span class="topbar-date">' + App.esc(App.today()) + '</span>' +
+            '<div class="notify-wrap">' +
+            '<button type="button" class="notify-btn" id="todo-bell" aria-label="待办提醒" title="待办提醒">' + App.icon('bell', 19) +
+            '<span class="notify-badge hidden" id="todo-badge">0</span></button>' +
+            '<div class="notify-panel hidden" id="todo-panel">' +
+            '<div class="notify-head"><strong>待办提醒</strong><span id="todo-total">共 0 项</span></div>' +
+            '<div class="notify-list" id="todo-list"><div class="notify-empty">加载中...</div></div>' +
+            '</div>' +
+            '</div>' +
             '<div class="user-menu-wrap">' +
             '<button type="button" class="user-chip" data-user-toggle>' +
             '<span class="avatar">' + App.esc((user.displayName || user.username || '?').slice(0, 1)) + '</span>' +
@@ -459,21 +512,33 @@
     function bindShell() {
         var menu = document.getElementById('user-menu');
         var toggle = document.querySelector('[data-user-toggle]');
+        var bell = document.getElementById('todo-bell');
+        var panel = document.getElementById('todo-panel');
 
         toggle.addEventListener('click', function (event) {
             event.stopPropagation();
+            panel.classList.add('hidden');
             menu.classList.toggle('hidden');
+        });
+
+        bell.addEventListener('click', function (event) {
+            event.stopPropagation();
+            menu.classList.add('hidden');
+            panel.classList.toggle('hidden');
         });
 
         document.addEventListener('click', function (event) {
             if (!menu.contains(event.target) && event.target !== toggle) {
                 menu.classList.add('hidden');
             }
+            if (!panel.contains(event.target) && !bell.contains(event.target)) {
+                panel.classList.add('hidden');
+            }
         });
 
         menu.querySelector('[data-action="password"]').addEventListener('click', function () {
             menu.classList.add('hidden');
-            openPasswordModal();
+            App.go('account');
         });
 
         menu.querySelector('[data-action="logout"]').addEventListener('click', function () {
@@ -492,39 +557,6 @@
                     API.clear();
                     window.location.replace('login.html');
                 });
-            });
-        });
-    }
-
-    function openPasswordModal() {
-        var modal = App.openModal({
-            title: '修改登录密码',
-            body: '<form id="password-form" class="form-grid">' +
-                '<div class="field full"><label>原密码 <span style="color:#d84654">*</span></label><input class="input" type="password" name="oldPassword" autocomplete="current-password" required></div>' +
-                '<div class="field full"><label>新密码 <span style="color:#d84654">*</span></label><input class="input" type="password" name="newPassword" autocomplete="new-password" minlength="6" required><div class="form-hint">新密码长度不能少于 6 位</div></div>' +
-                '<div class="field full"><label>确认新密码 <span style="color:#d84654">*</span></label><input class="input" type="password" name="confirmPassword" autocomplete="new-password" minlength="6" required></div>' +
-                '</form>',
-            footer: '<button type="button" class="btn ghost" data-modal-close2>取消</button><button type="button" class="btn primary" id="password-save">保存修改</button>'
-        });
-        modal.querySelector('[data-modal-close2]').addEventListener('click', App.closeModal);
-        modal.querySelector('#password-save').addEventListener('click', function () {
-            var form = modal.querySelector('#password-form');
-            if (!form.reportValidity()) {
-                return;
-            }
-            var data = App.readForm(form);
-            if (data.newPassword !== data.confirmPassword) {
-                App.toast('两次输入的新密码不一致', 'error');
-                return;
-            }
-            var button = modal.querySelector('#password-save');
-            App.setBusy(button, true, '保存中...');
-            API.put('/auth/password', { oldPassword: data.oldPassword, newPassword: data.newPassword }).then(function (result) {
-                App.closeModal();
-                App.toast((result && result.message) || '密码修改成功');
-            }).catch(function (error) {
-                App.setBusy(button, false);
-                App.toast(error.message, 'error');
             });
         });
     }
@@ -562,10 +594,14 @@
         view.innerHTML = App.loading();
         try {
             var promise = page.render(view, App.state.user);
-            if (promise && promise.catch) {
-                promise.catch(function (error) {
+            if (promise && promise.then) {
+                promise.then(function () {
+                    App.refreshTodos();
+                }).catch(function (error) {
                     App.showError(view, error);
                 });
+            } else {
+                App.refreshTodos();
             }
         } catch (error) {
             App.showError(view, error);
@@ -583,6 +619,12 @@
             App.state.user = user;
             App.renderShell();
             window.addEventListener('hashchange', renderRoute);
+            window.addEventListener('tax:data-changed', function () {
+                App.refreshTodos();
+            });
+            window.setInterval(function () {
+                App.refreshTodos();
+            }, 60000);
         }).catch(function (error) {
             if (!API.token()) {
                 return;

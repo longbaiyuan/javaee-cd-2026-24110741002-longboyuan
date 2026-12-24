@@ -8,6 +8,7 @@ import com.example.qimo.util.Statuses;
 import com.example.qimo.util.Times;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -49,6 +50,18 @@ public final class DashboardService {
         result.put("unpaidAmount", scalarDecimal(
                 "SELECT COALESCE(SUM(d.tax_amount - d.paid_amount),0) FROM tax_declaration d WHERE d.status = ?" + declFilter,
                 prepend(Statuses.DECLARATION_APPROVED, filterParams)));
+        List<TaxDeclaration> overdueDeclarations = DeclarationService.overdue(user);
+        BigDecimal overdueAmount = BigDecimal.ZERO;
+        BigDecimal overdueLateFee = BigDecimal.ZERO;
+        for (TaxDeclaration declaration : overdueDeclarations) {
+            BigDecimal taxAmount = declaration.getTaxAmount() == null ? BigDecimal.ZERO : declaration.getTaxAmount();
+            BigDecimal paidAmount = declaration.getPaidAmount() == null ? BigDecimal.ZERO : declaration.getPaidAmount();
+            overdueAmount = overdueAmount.add(taxAmount.subtract(paidAmount));
+            overdueLateFee = overdueLateFee.add(declaration.getLateFee() == null ? BigDecimal.ZERO : declaration.getLateFee());
+        }
+        result.put("overdueCount", (long) overdueDeclarations.size());
+        result.put("overdueAmount", overdueAmount.setScale(2, RoundingMode.HALF_UP));
+        result.put("overdueLateFee", overdueLateFee.setScale(2, RoundingMode.HALF_UP));
         result.put("invoiceCount", invoiceCount(taxpayer, taxpayerId));
         result.put("invoiceAmount", invoiceAmount(taxpayer, taxpayerId));
         result.put("monthlyTax", monthlyTax(taxpayer, taxpayerId));

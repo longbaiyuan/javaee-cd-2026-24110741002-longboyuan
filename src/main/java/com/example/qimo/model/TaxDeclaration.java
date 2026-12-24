@@ -14,6 +14,10 @@ public class TaxDeclaration {
     private String taxTypeCode;
     private String periodStart;
     private String periodEnd;
+    private String dueDate;
+    private boolean overdue;
+    private int overdueDays;
+    private BigDecimal lateFee;
     private BigDecimal taxableAmount;
     private BigDecimal taxRate;
     private BigDecimal taxAmount;
@@ -104,6 +108,38 @@ public class TaxDeclaration {
 
     public void setPeriodEnd(String periodEnd) {
         this.periodEnd = periodEnd;
+    }
+
+    public String getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(String dueDate) {
+        this.dueDate = dueDate;
+    }
+
+    public boolean isOverdue() {
+        return overdue;
+    }
+
+    public void setOverdue(boolean overdue) {
+        this.overdue = overdue;
+    }
+
+    public int getOverdueDays() {
+        return overdueDays;
+    }
+
+    public void setOverdueDays(int overdueDays) {
+        this.overdueDays = overdueDays;
+    }
+
+    public BigDecimal getLateFee() {
+        return lateFee;
+    }
+
+    public void setLateFee(BigDecimal lateFee) {
+        this.lateFee = lateFee;
     }
 
     public BigDecimal getTaxableAmount() {

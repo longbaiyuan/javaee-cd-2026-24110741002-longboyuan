@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS payment (
   payment_no VARCHAR(40) NOT NULL UNIQUE,
   declaration_id BIGINT NOT NULL,
   amount DECIMAL(18,2) NOT NULL,
+  late_fee DECIMAL(18,2) NOT NULL DEFAULT 0,
   method VARCHAR(32) NOT NULL,
   payment_date VARCHAR(32) NOT NULL,
   status VARCHAR(20) NOT NULL,

@@ -176,6 +176,24 @@ bash scripts/verify.sh http://127.0.0.1:8080/qimo
 
 > 本次真实排查记录：`scripts/verify.sh` 第一次执行时纳税人列表返回 500，从 `logs/catalina.*.log` 定位到 `TaxpayerService.count()` 的派生表缺别名，批量修复 7 处后二次验证全部通过；另有一次 500 发生在热部署空窗期，等待部署完成日志后消失。失败记录同样保留，不只写「部署成功」。
 
+## 7.1 五类故障分支自动诊断（实验七新增加固）
+
+`bash scripts/preflight.sh` 把下表 5 类故障变成可判定的 `PASS/FAIL`，并在 `[FAIL]` 行直接给出处置命令。
+参数来自 `.env`（模板 `.env.example`），**命令行显式赋值优先**，因此可以直接做故障注入演练。
+
+| 故障分支 | 脚本检查项 | 判定依据 | 处置命令 / 提示 |
+|---|---|---|---|
+| Tomcat 版本不对 | `$CATALINA_HOME/RELEASE-NOTES` 的 `Apache Tomcat Version` | 必须是 `9.0.x`；8.5 = JavaEE7，10/11 = `jakarta.*` | 换用 Tomcat 9.0.98；`catalina.bat version` 复核 |
+| 端口冲突 | `netstat -ano` 找占用 PID，再用 `tasklist` 查进程名 | 占用者是 `java.exe` 才算本次 Tomcat；`mysqld.exe` 等即冲突 | 改 `.env` 的 `APP_PORT`，或 `taskkill /PID <pid> /F` |
+| 数据库连接失败 | `mysql -h $MYSQL_HOST -P $MYSQL_PORT -u $MYSQL_USER -e "SELECT 1"` | 返回码 0 才算连通 | 核对 `.env` 的口令/端口，确认 MySQL 8 已启动 |
+| WAR 包未解压 | `$CATALINA_HOME/webapps/$APP_CONTEXT/WEB-INF` | 目录不存在即部署未完成 | 看 `logs/catalina.*.log`；确认 WAR 完整、`webapps` 可写 |
+| 上下文路径错误 | `curl /$APP_CONTEXT/health.jsp` 的 HTTP 码 | 404 = WAR 名与访问路径不一致 | 上下文路径 = WAR 文件名；改 `.env` 的 `APP_CONTEXT` 后重跑 `deploy.sh` |
+
+另有 1 项基线自检：源码中 `import jakarta.*` 必须为 0（JavaEE8 判据）。
+实测正常态 `bash scripts/preflight.sh` → `PASS=6 FAIL=0`；分别注入
+`CATALINA_HOME=<Tomcat 8.5.99>`、`APP_CONTEXT=wrong`、`MYSQL_PASSWORD=wrongpass`、`APP_PORT=3306`
+后，四类分支均被正确报为 `[FAIL]` 并给出对应提示（输出记录见 §10）。
+
 ## 8. 部署工件清单（仓库实际路径）
 
 | 工件 | 路径 |
@@ -187,6 +205,11 @@ bash scripts/verify.sh http://127.0.0.1:8080/qimo
 | 配置模板 | `src/main/resources/db.properties.example` |
 | 健康检查页 | `src/main/webapp/health.jsp` |
 | 部署后验证脚本 | `scripts/verify.sh` |
+| 环境变量模板（实验七扩充：端口/上下文/口令/容器路径） | `.env.example` |
+| Tomcat `setenv.bat` 渲染模板（实验七新增） | `config/setenv.bat.template` |
+| 一键部署脚本（实验七新增） | `scripts/deploy.sh` |
+| 部署前 / 后置自检脚本（实验七新增） | `scripts/preflight.sh` |
+| `.env` 加载器，显式环境变量优先（实验七新增） | `scripts/_env.sh` |
 | 本手册 | `DEPLOY.md` |
 | 项目说明 / 配对部署验证 | `README.md` |
 | 冲突与配对记录 | `docs/AI-CONFLICT-LOG.md`、`docs/PAIR-DEPLOY.md` |
@@ -198,3 +221,43 @@ bash scripts/verify.sh http://127.0.0.1:8080/qimo
 - `bash scripts/verify.sh http://127.0.0.1:8080/qimo` → 健康检查 OK、登录返回 Token、纳税人/申报列表返回真实数据、负数计税金额 HTTP 400。
 - 首次验证出现 500 `Every derived table must have its own alias`，修复 7 处后二次验证全部通过；另一次 500 出现在热部署空窗期。
 - Git Bash 下 `catalina.sh` 因 `CATALINA_HOME` 含冒号无法启动，改用 `catalina.bat run`。
+
+## 10. 实验七部署加固实测记录（2026-11-30）
+
+环境：Windows 10 / JRE 1.8.0_491 / Apache Tomcat 9.0.98 / MySQL 8.0.46（127.0.0.1:3306）；
+同一个 Tomcat 9 实例同时承载本人项目 `qimo.war`(`/qimo`) 与搭档项目 `demo.war`(`/demo`)。
+
+**加固①：配置外置 + 一键部署（`config/setenv.bat.template`、`scripts/deploy.sh`、`.env.example`、`.gitignore`）**
+
+- 加固前：数据库口令只靠 `db.properties`、端口写死在 Tomcat 的 `server.xml`、上下文路径由 WAR 名隐式决定，
+  换机器/换端口都要改源码或手工改容器配置，口令还有进仓库的风险。
+- 加固措施：`.env`（复制自 `.env.example`，已被 `.gitignore` 排除）集中定义
+  `MYSQL_PASSWORD / APP_PORT / APP_CONTEXT / CATALINA_HOME / JAVA_HOME`；
+  `scripts/deploy.sh` 读取后渲染 Tomcat 9 的 `bin/setenv.bat`（ Tomcat 启动时自动加载，注入 `TAX_DB_*`）、
+  按 `APP_CONTEXT` 复制 WAR、按 `APP_PORT` 修正 `server.xml` 的 Connector（自动备份），
+  并在部署前调用 `preflight.sh`。`scripts/_env.sh` 保证命令行显式赋值优先，便于 CI 与故障注入。
+- 加固后验证：`bash scripts/deploy.sh` → 5 步全部成功，`PASS=4 FAIL=0`；
+  渲染出的 `setenv.bat` 含完整 JDBC URL（5 个 `&` 参数保留，修复了 Bash 替换把 `&` 当匹配串的问题）；
+  `bash scripts/preflight.sh` → `PASS=6 FAIL=0`；`bash scripts/verify.sh http://127.0.0.1:8080/qimo`
+  → 健康检查 `OK | JavaEE8 Tomcat9 | MySQL connected | sys_user=4`、登录返回 Token、列表返回真实数据、负数金额 HTTP 400。
+
+**加固②：五类故障分支自动诊断（`scripts/preflight.sh` + `DEPLOY.md` §7.1）**
+
+- 加固前：实验五/六的 `DEPLOY.md` 虽已列 14 条故障现象，但只能靠人眼比对日志，搭档部署时仍会反复问「到底是哪一步错了」。
+- 加固措施：把「Tomcat 版本不对 / 端口冲突 / 数据库连接失败 / WAR 未解压 / 上下文路径错误」写成 5 个自动检查项，
+  另加 JavaEE8 命名空间自检；每项输出 `[PASS]/[FAIL]` 与可直接粘贴的处置命令。
+- 加固后验证（真实故障注入，输出均可复现）：
+
+| 注入方式 | 脚本判定 |
+|---|---|
+| 正常态 | `PASS=6 FAIL=0` |
+| `CATALINA_HOME=/d/javaee/tomcat/apache-tomcat-8.5.99` | `[FAIL] Tomcat 版本 检测到 8.5.99 …必须换 9.0.x` |
+| `APP_CONTEXT=wrong` | `[FAIL] WAR 解压 未生成 webapps/wrong/` + `[FAIL] 上下文路径 HTTP 404` |
+| `MYSQL_PASSWORD=wrongpass` | `[FAIL] 数据库连接 连不上 127.0.0.1:3306` |
+| `APP_PORT=3306`（被 mysqld 占用） | `[FAIL] 端口 3306 被非 Java 进程 PID 5524 (mysqld.exe) 占用` |
+
+> 兼容性判据：项目 WAR 内含 `jakarta.ws.rs-api-2.1.6.jar`、`jakarta.annotation-api-1.3.5.jar` 等
+> **以 jakarta 命名的 Maven 工件**，但解包后里面的包名仍是 `javax.ws.rs.*` / `javax.annotation.*`，
+> 属于 JavaEE8 的官方坐标，Tomcat 9 可正常加载；判断是否为 Jakarta EE 9+ 应看**包名与 import**，
+> 不能只看 jar 文件名。AI 若建议「删掉所有带 jakarta 的依赖」会直接破坏 Jersey 2.35 的注入，已拒绝。
+

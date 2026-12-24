@@ -1957,3 +1957,340 @@ body.modal-open {
     .demo-accounts { grid-template-columns: 1fr; }
     .login-card { padding: 30px 24px; }
 }
+
+/* ---------- 待办提醒 ---------- */
+.notify-wrap {
+    position: relative;
+}
+
+.notify-btn {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: #f4f7fb;
+    color: #33465f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s;
+}
+
+.notify-btn:hover {
+    background: #eaf1fb;
+    border-color: var(--line);
+}
+
+.notify-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid #fff;
+    box-sizing: content-box;
+}
+
+.notify-panel {
+    position: absolute;
+    right: 0;
+    top: 46px;
+    width: 340px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    z-index: 70;
+    overflow: hidden;
+}
+
+.notify-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 15px;
+    border-bottom: 1px solid var(--line);
+    background: #f8fafd;
+}
+
+.notify-head strong {
+    font-size: 13.5px;
+    color: #20344f;
+}
+
+.notify-head span {
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.notify-list {
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 6px;
+}
+
+.notify-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    width: 100%;
+    border: none;
+    background: none;
+    text-align: left;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: inherit;
+}
+
+.notify-item:hover {
+    background: #f4f8fd;
+}
+
+.notify-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex: none;
+    background: var(--blue);
+}
+
+.notify-item.level-warning .notify-dot { background: var(--orange); }
+.notify-item.level-danger .notify-dot { background: var(--red); }
+
+.notify-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.notify-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #20344f;
+}
+
+.notify-title em {
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 600;
+    background: #eef3fa;
+    color: #4a6280;
+    border-radius: 9px;
+    padding: 1px 7px;
+    flex: none;
+}
+
+.notify-item.level-warning .notify-title em { background: var(--orange-soft); color: var(--orange); }
+.notify-item.level-danger .notify-title em { background: var(--red-soft); color: var(--red); }
+
+.notify-desc {
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.notify-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 26px 12px;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+/* ---------- 工作台待办 ---------- */
+.todo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 16px 16px;
+}
+
+.todo-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    transition: background 0.18s, border-color 0.18s;
+}
+
+.todo-item:hover {
+    background: #f7faff;
+    border-color: #d5e3f4;
+}
+
+.todo-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    background: var(--blue-soft);
+    color: var(--blue);
+}
+
+.todo-item.warning .todo-mark { background: var(--orange-soft); color: var(--orange); }
+.todo-item.danger .todo-mark { background: var(--red-soft); color: var(--red); }
+
+.todo-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.todo-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #20344f;
+}
+
+.todo-title em {
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 600;
+    background: #eef3fa;
+    color: #4a6280;
+    border-radius: 9px;
+    padding: 1px 7px;
+    flex: none;
+}
+
+.todo-item.warning .todo-title em { background: var(--orange-soft); color: var(--orange); }
+.todo-item.danger .todo-title em { background: var(--red-soft); color: var(--red); }
+
+.todo-desc {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.todo-arrow {
+    color: #9aabbe;
+    display: flex;
+    align-items: center;
+    flex: none;
+}
+
+/* ---------- 账号安全 ---------- */
+.account-grid {
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    gap: 18px;
+    align-items: start;
+}
+
+.account-form {
+    grid-template-columns: 1fr;
+}
+
+.password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-wrap .input {
+    padding-right: 64px;
+}
+
+.pwd-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: #eef3fa;
+    color: #48617e;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.pwd-toggle:hover {
+    background: #e2ecf9;
+}
+
+.password-strength {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.strength-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 4px;
+    background: #e8eef6;
+    overflow: hidden;
+}
+
+.strength-track i {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 4px;
+    background: var(--blue);
+    transition: width 0.2s, background 0.2s;
+}
+
+.password-strength.weak .strength-track i { background: var(--red); }
+.password-strength.medium .strength-track i { background: var(--orange); }
+.password-strength.strong .strength-track i { background: var(--green); }
+
+.password-strength em {
+    font-style: normal;
+    font-size: 12px;
+    color: var(--muted);
+    flex: none;
+}
+
+.account-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+@media (max-width: 1100px) {
+    .account-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+    .notify-panel {
+        right: -56px;
+        width: min(330px, calc(100vw - 28px));
+    }
+    .account-actions { flex-wrap: wrap; }
+}

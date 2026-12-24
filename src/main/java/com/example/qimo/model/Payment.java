@@ -11,6 +11,7 @@ public class Payment {
     private String taxpayerName;
     private String taxTypeName;
     private BigDecimal amount;
+    private BigDecimal lateFee;
     private String method;
     private String paymentDate;
     private String status;
@@ -71,6 +72,14 @@ public class Payment {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
+    }
+
+    public BigDecimal getLateFee() {
+        return lateFee;
+    }
+
+    public void setLateFee(BigDecimal lateFee) {
+        this.lateFee = lateFee;
     }
 
     public String getMethod() {

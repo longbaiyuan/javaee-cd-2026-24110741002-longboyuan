@@ -11,9 +11,11 @@ import com.example.qimo.util.AuthContext;
 import com.example.qimo.util.Numbers;
 import com.example.qimo.util.SqlUtil;
 import com.example.qimo.util.Statuses;
+import com.example.qimo.util.TaxRules;
 import com.example.qimo.util.Times;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -84,21 +86,25 @@ public final class PaymentService {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw ApiException.conflict("该申报已完成缴款");
         }
+        long overdueDays = TaxRules.overdueDays(TaxRules.dueDate(declaration.getPeriodEnd()), LocalDate.now());
+        BigDecimal lateFee = TaxRules.lateFee(amount, overdueDays);
+        BigDecimal total = amount.add(lateFee);
         String method = SqlUtil.hasText(request.getMethod()) ? request.getMethod().trim() : "银行扣款";
         String now = Times.now();
         String paymentNo = Numbers.paymentNo();
         try (Connection connection = Database.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO payment(payment_no,declaration_id,amount,method,payment_date,status,operator,created_at) VALUES(?,?,?,?,?,?,?,?)")) {
+                    "INSERT INTO payment(payment_no,declaration_id,amount,late_fee,method,payment_date,status,operator,created_at) VALUES(?,?,?,?,?,?,?,?,?)")) {
                 ps.setString(1, paymentNo);
                 ps.setLong(2, declaration.getId());
                 ps.setBigDecimal(3, amount);
-                ps.setString(4, method);
-                ps.setString(5, now);
-                ps.setString(6, Statuses.PAYMENT_PAID);
-                ps.setString(7, user.getDisplayName());
-                ps.setString(8, now);
+                ps.setBigDecimal(4, lateFee);
+                ps.setString(5, method);
+                ps.setString(6, now);
+                ps.setString(7, Statuses.PAYMENT_PAID);
+                ps.setString(8, user.getDisplayName());
+                ps.setString(9, now);
                 ps.executeUpdate();
             }
             try (PreparedStatement ps = connection.prepareStatement(
@@ -110,11 +116,13 @@ public final class PaymentService {
                 ps.executeUpdate();
             }
             DeclarationService.insertAudit(connection, declaration.getId(), declaration.getDeclarationNo(),
-                    "缴款", "缴纳税款 " + amount.toPlainString() + " 元，方式：" + method,
+                    "缴款", "缴纳税款 " + amount.toPlainString() + " 元，滞纳金 " + lateFee.toPlainString()
+                            + " 元，合计 " + total.toPlainString() + " 元，方式：" + method,
                     user.getDisplayName(), now);
             connection.commit();
             LogService.log(user.getUsername(), "缴款", "缴款",
-                    "申报 " + declaration.getDeclarationNo() + " 缴款 " + amount.toPlainString() + " 元");
+                    "申报 " + declaration.getDeclarationNo() + " 缴款 " + amount.toPlainString()
+                            + " 元，滞纳金 " + lateFee.toPlainString() + " 元");
         } catch (SQLException e) {
             throw new IllegalStateException("缴款失败", e);
         }
@@ -147,6 +155,8 @@ public final class PaymentService {
         payment.setTaxpayerName(rs.getString("taxpayer_name"));
         payment.setTaxTypeName(rs.getString("tax_type_name"));
         payment.setAmount(rs.getBigDecimal("amount"));
+        BigDecimal lateFee = rs.getBigDecimal("late_fee");
+        payment.setLateFee(lateFee == null ? BigDecimal.ZERO : lateFee);
         payment.setMethod(rs.getString("method"));
         payment.setPaymentDate(rs.getString("payment_date"));
         payment.setStatus(rs.getString("status"));

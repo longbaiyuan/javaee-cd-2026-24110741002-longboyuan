@@ -37,12 +37,13 @@
                     '<form id="payment-form" class="form-grid">' +
                     '<div class="field full"><label>待缴申报 <span style="color:#d84654">*</span></label><select class="select" name="declarationId" id="pay-declaration" required>' +
                     App.optionList(declarations, 'id', function (item) {
-                        return item.declarationNo + ' · ' + item.taxpayerName + ' · ' + App.money(item.taxAmount - item.paidAmount);
+                        var total = Number(item.taxAmount || 0) - Number(item.paidAmount || 0) + Number(item.lateFee || 0);
+                        return item.declarationNo + ' · ' + item.taxpayerName + ' · ' + App.money(total) + (item.overdue ? '（逾期' + item.overdueDays + '天）' : '');
                     }, selected) + '</select></div>' +
                     '<div class="field"><label>缴款方式 <span style="color:#d84654">*</span></label><select class="select" name="method" required>' +
                     '<option value="银行扣款">银行扣款</option><option value="第三方支付">第三方支付</option><option value="银联在线">银联在线</option><option value="其他">其他</option></select></div>' +
-                    '<div class="field"><label>应缴金额</label><input class="input money" id="pay-amount" disabled value=""></div>' +
-                    '<div class="field full"><div class="calc-box"><span>本次缴款金额</span><strong id="pay-amount-large">¥ 0.00</strong></div></div>' +
+                    '<div class="field"><label>应缴合计</label><input class="input money" id="pay-amount" disabled value=""></div>' +
+                    '<div class="field full"><div class="calc-box"><span>本次应缴合计（税款 + 滞纳金）</span><strong id="pay-amount-large">¥ 0.00</strong></div></div>' +
                     '<div class="field full" id="pay-detail"></div>' +
                     '</form>',
                 footer: '<button type="button" class="btn ghost" data-form-cancel>取消</button><button type="button" class="btn primary" id="payment-save">' + App.icon('card', 15) + '确认缴款</button>'
@@ -68,13 +69,19 @@
                     return;
                 }
                 var due = Number(item.taxAmount || 0) - Number(item.paidAmount || 0);
-                amountInput.value = App.money(due);
-                amountLarge.textContent = App.money(due);
+                var lateFee = Number(item.lateFee || 0);
+                var total = due + lateFee;
+                amountInput.value = App.money(total);
+                amountLarge.textContent = App.money(total);
                 detail.innerHTML = '<div class="detail-grid">' +
                     '<div class="detail-item"><label>纳税人</label><span>' + App.esc(item.taxpayerName) + '</span></div>' +
                     '<div class="detail-item"><label>税种</label><span>' + App.esc(item.taxTypeName) + '</span></div>' +
                     '<div class="detail-item"><label>所属期</label><span>' + App.esc(App.dateOnly(item.periodStart) + ' 至 ' + App.dateOnly(item.periodEnd)) + '</span></div>' +
-                    '<div class="detail-item"><label>应纳税额</label><span>' + App.money(item.taxAmount) + '</span></div>' +
+                    '<div class="detail-item"><label>申报期限</label><span>' + App.esc(item.dueDate ? App.dateOnly(item.dueDate) : '—') + '</span></div>' +
+                    '<div class="detail-item"><label>欠缴税款</label><span>' + App.money(due) + '</span></div>' +
+                    '<div class="detail-item"><label>逾期状态</label><span>' + (item.overdue ? '<span class="badge red">已逾期 ' + App.esc(item.overdueDays) + ' 天</span>' : '<span class="badge green">未逾期</span>') + '</span></div>' +
+                    '<div class="detail-item"><label>滞纳金</label><span>' + App.money(lateFee) + '</span></div>' +
+                    '<div class="detail-item"><label>本次应缴合计</label><span>' + App.money(total) + '</span></div>' +
                     '</div>';
             }
 
@@ -94,7 +101,8 @@
                     method: data.method
                 }).then(function (result) {
                     App.closeModal();
-                    App.toast('缴款成功：' + result.paymentNo + '，金额 ' + App.money(result.amount));
+                    var totalPaid = Number(result.amount || 0) + Number(result.lateFee || 0);
+                    App.toast('缴款成功：' + result.paymentNo + '，税款 ' + App.money(result.amount) + '，滞纳金 ' + App.money(result.lateFee || 0) + '，合计 ' + App.money(totalPaid));
                     if (onDone) {
                         onDone();
                     }
@@ -139,12 +147,13 @@
                         table.innerHTML = emptyPaymentText();
                         return;
                     }
-                    table.innerHTML = '<table class="data"><thead><tr><th>缴款凭证号</th><th>申报编号</th><th>纳税人 / 税种</th><th>缴款金额</th><th>缴款方式</th><th>缴款日期</th><th>操作人</th><th>状态</th></tr></thead><tbody>' +
+                    table.innerHTML = '<table class="data"><thead><tr><th>缴款凭证号</th><th>申报编号</th><th>纳税人 / 税种</th><th>税款金额</th><th>滞纳金</th><th>缴款方式</th><th>缴款日期</th><th>操作人</th><th>状态</th></tr></thead><tbody>' +
                         state.items.map(function (item) {
                             return '<tr><td><span class="cell-main mono">' + App.esc(item.paymentNo) + '</span></td>' +
                                 '<td><span class="mono" style="color:#4f6784">' + App.esc(item.declarationNo) + '</span></td>' +
                                 '<td><div class="cell-main">' + App.esc(item.taxpayerName) + '</div><div class="cell-sub">' + App.esc(item.taxTypeName) + '</div></td>' +
                                 '<td><span class="cell-money">' + App.money(item.amount) + '</span></td>' +
+                                '<td><span class="cell-money">' + App.money(item.lateFee || 0) + '</span></td>' +
                                 '<td>' + App.esc(item.method) + '</td>' +
                                 '<td><span class="cell-date">' + App.esc(App.dateTime(item.paymentDate)) + '</span></td>' +
                                 '<td>' + App.esc(item.operator || '—') + '</td>' +

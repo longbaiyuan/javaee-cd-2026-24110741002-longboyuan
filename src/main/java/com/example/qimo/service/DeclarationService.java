@@ -11,6 +11,7 @@ import com.example.qimo.util.AuthContext;
 import com.example.qimo.util.Numbers;
 import com.example.qimo.util.SqlUtil;
 import com.example.qimo.util.Statuses;
+import com.example.qimo.util.TaxRules;
 import com.example.qimo.util.Times;
 
 import java.math.BigDecimal;
@@ -106,7 +107,31 @@ public final class DeclarationService {
             where.append(" AND d.taxpayer_id = ?");
             params.add(user.getTaxpayerId());
         }
-        return queryList(SELECT_BASE + where + " ORDER BY d.id DESC LIMIT 200", params);
+        return queryList(SELECT_BASE + where + " ORDER BY d.id DESC", params);
+    }
+
+    public static List<TaxDeclaration> overdue(User user) {
+        List<TaxDeclaration> items = new ArrayList<>();
+        for (TaxDeclaration declaration : unpaid(user)) {
+            if (declaration.isOverdue()) {
+                items.add(declaration);
+            }
+        }
+        return items;
+    }
+
+    public static long countByStatus(User user, String status) {
+        StringBuilder where = new StringBuilder(" WHERE d.status = ?");
+        List<Object> params = new ArrayList<>();
+        params.add(status);
+        if (AuthContext.isTaxpayer(user)) {
+            if (user.getTaxpayerId() == null) {
+                return 0;
+            }
+            where.append(" AND d.taxpayer_id = ?");
+            params.add(user.getTaxpayerId());
+        }
+        return count(where.toString(), params);
     }
 
     public static TaxDeclaration get(Long id, User user) {
@@ -424,6 +449,7 @@ public final class DeclarationService {
         declaration.setReviewComment(rs.getString("review_comment"));
         declaration.setCreatedAt(rs.getString("created_at"));
         declaration.setUpdatedAt(rs.getString("updated_at"));
+        TaxRules.applyOverdue(declaration);
         return declaration;
     }
 

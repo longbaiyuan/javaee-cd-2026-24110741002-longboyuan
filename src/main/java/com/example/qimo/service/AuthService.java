@@ -66,6 +66,9 @@ public final class AuthService {
         if (user == null || !PasswordUtil.matches(request.getOldPassword(), user.getPassword())) {
             throw ApiException.badRequest("原密码不正确");
         }
+        if (request.getNewPassword().trim().equals(request.getOldPassword().trim())) {
+            throw ApiException.badRequest("新密码不能与原密码相同");
+        }
         String hashed = PasswordUtil.hash(request.getNewPassword().trim());
         try (Connection connection = Database.getConnection();
              PreparedStatement ps = connection.prepareStatement("UPDATE sys_user SET password = ? WHERE id = ?")) {

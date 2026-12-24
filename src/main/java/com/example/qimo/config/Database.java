@@ -2,7 +2,9 @@ package com.example.qimo.config;
 
 import java.io.InputStream;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Properties;
@@ -154,6 +156,7 @@ public final class Database {
                     "payment_no VARCHAR(40) NOT NULL UNIQUE," +
                     "declaration_id BIGINT NOT NULL," +
                     "amount DECIMAL(18,2) NOT NULL," +
+                    "late_fee DECIMAL(18,2) NOT NULL DEFAULT 0," +
                     "method VARCHAR(32) NOT NULL," +
                     "payment_date VARCHAR(32) NOT NULL," +
                     "status VARCHAR(20) NOT NULL," +
@@ -181,6 +184,29 @@ public final class Database {
                     "detail VARCHAR(500)," +
                     "created_at VARCHAR(32) NOT NULL" +
                     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            ensureColumn(connection, statement, "payment", "late_fee", "DECIMAL(18,2) NOT NULL DEFAULT 0");
         }
+    }
+
+    private static void ensureColumn(Connection connection, Statement statement, String table, String column,
+                                     String definition) throws SQLException {
+        if (hasColumn(connection, table, column)) {
+            return;
+        }
+        statement.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
+    }
+
+    private static boolean hasColumn(Connection connection, String table, String column) throws SQLException {
+        DatabaseMetaData metaData = connection.getMetaData();
+        try (ResultSet rs = metaData.getColumns(connection.getCatalog(), null, null, null)) {
+            while (rs.next()) {
+                String tableName = rs.getString("TABLE_NAME");
+                String columnName = rs.getString("COLUMN_NAME");
+                if (table.equalsIgnoreCase(tableName) && column.equalsIgnoreCase(columnName)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

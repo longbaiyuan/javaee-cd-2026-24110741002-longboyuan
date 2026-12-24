@@ -69,6 +69,12 @@
                         var message = (data && data.message) || ('请求失败（' + response.status + '）');
                         throw new Error(message);
                     }
+                    if (method !== 'GET' && path.indexOf('/auth/') !== 0 && API.token()) {
+                        try {
+                            window.dispatchEvent(new CustomEvent('tax:data-changed'));
+                        } catch (e) {
+                        }
+                    }
                     return data;
                 });
             });

@@ -234,6 +234,9 @@
                     detailItem('纳税人名称', item.taxpayerName) + detailItem('纳税人识别号', item.taxpayerNo) +
                     detailItem('税种', item.taxTypeName + '（' + item.taxTypeCode + '）') + detailItem('适用税率', App.rate(item.taxRate)) +
                     detailItem('所属期起', App.dateOnly(item.periodStart)) + detailItem('所属期止', App.dateOnly(item.periodEnd)) +
+                    detailItem('申报期限', item.dueDate ? App.dateOnly(item.dueDate) : '—') +
+                    detailItem('逾期状态', item.overdue ? '已逾期 ' + item.overdueDays + ' 天' : '未逾期') +
+                    detailItem('应加收滞纳金', item.overdue ? App.money(item.lateFee) : '—') +
                     detailItem('创建时间', App.dateTime(item.createdAt)) + detailItem('更新时间', App.dateTime(item.updatedAt)) +
                     detailItem('提交时间', App.dateTime(item.submitTime)) + detailItem('审核人', item.reviewer) +
                     detailItem('审核时间', App.dateTime(item.reviewTime)) + detailItem('审核意见', item.reviewComment, true) +
@@ -385,7 +388,8 @@
                                 '<td><span class="cell-date">' + App.esc(App.dateOnly(item.periodStart)) + ' 至 ' + App.esc(App.dateOnly(item.periodEnd)) + '</span></td>' +
                                 '<td><span class="cell-money">' + App.money(item.taxableAmount) + '</span></td>' +
                                 '<td><span class="cell-money">' + App.money(item.taxAmount) + '</span></td>' +
-                                '<td>' + App.declarationBadge(item.status) + '</td>' +
+                                '<td>' + App.declarationBadge(item.status) +
+                                (item.overdue ? '<div style="margin-top:6px"><span class="badge red">逾期 ' + App.esc(item.overdueDays) + ' 天</span></div>' : '') + '</td>' +
                                 '<td><span class="cell-date">' + App.esc(App.dateTime(item.submitTime)) + '</span></td>' +
                                 '<td class="actions"><button type="button" class="btn link" data-view="' + item.id + '">详情</button>' +
                                 (editable ? '<button type="button" class="btn link" data-edit="' + item.id + '">编辑</button><button type="button" class="btn link" data-submit="' + item.id + '">提交</button>' : '') +
