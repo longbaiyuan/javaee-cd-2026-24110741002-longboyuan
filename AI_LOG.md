@@ -28,7 +28,7 @@
 | AI-08 | 2026-11-28 | CodeGPT(ProxyAI) / zai-org/GLM-5.3-Flash | 容器化部署方案 | 「给出 Dockerfile 与 docker-compose 部署 Tomcat 应用」 | 建议 Dockerfile 用 `FROM tomcat:latest`、compose 用 `depends_on` + `healthcheck`、健康检查用微服务端点 | **部分采纳**：采纳 compose 的 `depends_on` + `healthcheck`；**拒绝** `tomcat:latest`（会拉到 Tomcat 11）改为 `tomcat:9-jdk8`；健康检查改为自建 `health.jsp`（`AI-CONFLICT-LOG.md` 实验七） |
 | AI-09 | 2026-11-28 | CodeGPT(ProxyAI) / zai-org/GLM-5.3-Flash | 配置外置建议 | 「数据库连接串和口令直接写在 Database.java 是否合适」 | 指出硬编码口令风险，建议外置 | 采纳；改为「JVM 系统属性 > 环境变量 > `db.properties` > 默认值」四级外置，提交 `.env.example` / `db.properties.example`，真实配置加入 `.gitignore` |
 | AI-10 | 2026-11-28 | CodeGPT(ProxyAI) / claude-haiku-4-5 | 生成提交信息 | 「根据本次 diff 生成符合 `类型(范围): 说明` 的提交信息」 | 生成多条 feat/fix/docs/deploy 提交信息 | 采纳为主，人工修正范围与说明使其与改动一致 |
-| AI-11 | 2026-12-24 | 豆包办公 AI 助手 | 按课程考核大纲/评分要点/设计方案整理需提交到 GitHub 的材料 | 「读取三份课程文档，对比 qimo 仓库现状，整理需要提交到 GitHub 的内容并补齐缺失文档」 | 生成 `docs/需求/需求规格说明书.md`、`docs/设计/架构设计说明书.md`、`docs/设计/数据库设计说明书.md`、`docs/设计/接口清单.md`、`docs/测试/*`、`AI_LOG.md`、`db/README.md`、`docs/SUBMISSION-CHECKLIST.md`；执行构建与单元测试并如实记录 | **待本人核对后定稿**：需本人补充抽题编号、核对 AI_LOG 与个人实际使用细节、复跑部署验证并补截图；测试报告已如实记录 H2 驱动缺失问题（BUG-10） |
+| AI-11 | 2026-12-24 | 豆包办公 AI 助手 | 按课程考核大纲/评分要点/设计方案整理需提交到 GitHub 的材料 | 「读取三份课程文档，对比 qimo 仓库现状，整理需要提交到 GitHub 的内容并补齐缺失文档」 | 生成 `docs/需求/需求规格说明书.md`、`docs/设计/架构设计说明书.md`、`docs/设计/数据库设计说明书.md`、`docs/设计/接口清单.md`、`docs/测试/*`、`AI_LOG.md`、`db/README.md`、`docs/SUBMISSION-CHECKLIST.md`；执行构建与单元测试并如实记录 | **待本人核对后定稿**：需本人核对 AI_LOG 与个人实际使用细节、复跑部署验证并补截图；测试报告已如实记录 H2 驱动缺失问题（BUG-10）。抽题编号已于 2026-12-25 补充为 `E. 2B 税务业务基础管理:纳税人/申报/审核/查询` |
 
 ## 3. 诚信声明
 1. 以上记录与仓库提交时间、内容对应；未在日志中列出的 AI 实质性协作不存在。

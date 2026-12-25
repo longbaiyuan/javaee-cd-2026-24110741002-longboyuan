@@ -106,7 +106,7 @@ public final class InvoiceService {
             throw ApiException.badRequest("已注销纳税人不能开票");
         }
         String invoiceNo = Numbers.invoiceNo();
-        String status = SqlUtil.hasText(input.getStatus()) ? input.getStatus() : Statuses.INVOICE_NORMAL;
+        String status = Statuses.INVOICE_NORMAL;
         try (Connection connection = Database.getConnection();
              PreparedStatement ps = connection.prepareStatement(
                      "INSERT INTO invoice(invoice_no,taxpayer_id,invoice_type,amount,tax_amount,issue_date,status,remark,created_at) VALUES(?,?,?,?,?,?,?,?,?)")) {
